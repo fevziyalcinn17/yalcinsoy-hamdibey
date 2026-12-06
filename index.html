@@ -421,7 +421,7 @@ $('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.classList.contains('lx'))$(
 $('#lb .p').onclick=e=>{e.stopPropagation();lbShow(lbI-1)};$('#lb .n').onclick=e=>{e.stopPropagation();lbShow(lbI+1)};
 addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;e.stopImmediatePropagation();if(e.key==='Escape')$('#lb').classList.remove('on');if(e.key==='ArrowLeft')lbShow(lbI-1);if(e.key==='ArrowRight')lbShow(lbI+1)},true);
 }
-(function(){const src='audio/muzik.mp3',b=document.getElementById('mus');
+(function(){const src='audio/doga-v2.mp3',b=document.getElementById('mus');
 const A=[new Audio(src),new Audio(src)];A.forEach(x=>{x.preload='auto';x.volume=0});
 let cur=0,playing=false,master=.5,XF=6;
 function ramp(el,to,ms){const from=el.volume,t0=performance.now();(function step(t){const k=Math.min(1,(t-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(step);else if(to===0)el.pause()})(t0)}
