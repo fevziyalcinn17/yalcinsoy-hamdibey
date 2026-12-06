@@ -114,6 +114,15 @@ h1{font-weight:300;font-size:40px;line-height:1.05;margin:4px 0 6px;letter-spaci
 #lb .lx{position:absolute;top:16px;right:18px;color:#fff;font-size:30px;width:44px;height:44px}
 #lb .ln{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-size:42px;width:56px;height:80px;opacity:.8}
 #lb .ln.p{left:8px}#lb .ln.n{right:8px}
+#mus{position:fixed;right:max(3vw,16px);bottom:24px;z-index:6;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);color:#fff;cursor:pointer;transition:opacity .3s}
+#mus svg{width:20px;height:20px}
+#mus .bars{display:flex;gap:2px;align-items:flex-end;height:16px}
+#mus .bars i{width:3px;background:#d6b26e;border-radius:2px;height:4px}
+#mus.on .bars i{animation:eq 1s ease-in-out infinite}
+#mus.on .bars i:nth-child(2){animation-delay:.2s}#mus.on .bars i:nth-child(3){animation-delay:.4s}#mus.on .bars i:nth-child(4){animation-delay:.6s}
+@keyframes eq{0%,100%{height:4px}50%{height:16px}}
+body.po #mus{opacity:0;pointer-events:none}
+@media (max-width:700px){#mus{bottom:20px;width:42px;height:42px}}
 </style>
 </head>
 <body>
@@ -150,6 +159,8 @@ h1{font-weight:300;font-size:40px;line-height:1.05;margin:4px 0 6px;letter-spaci
     <button data-t="night" aria-pressed="false">Gece</button>
   </div>
 </header>
+<button id="mus" aria-label="Müziği aç" title="Müzik"><span class="bars"><i></i><i></i><i></i><i></i></span></button>
+<audio id="bgm" src="audio/muzik.mp3" loop preload="none"></audio>
 
 <nav class="rail" aria-label="Katlar" id="rail"></nav>
 <div class="orbit" id="orbit"><button id="ol" aria-label="Sola döndür">‹</button><span id="oc">Açı 1 / 7</span><button id="or" aria-label="Sağa döndür">›</button></div>
@@ -410,6 +421,15 @@ $('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.classList.contains('lx'))$(
 $('#lb .p').onclick=e=>{e.stopPropagation();lbShow(lbI-1)};$('#lb .n').onclick=e=>{e.stopPropagation();lbShow(lbI+1)};
 addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;e.stopImmediatePropagation();if(e.key==='Escape')$('#lb').classList.remove('on');if(e.key==='ArrowLeft')lbShow(lbI-1);if(e.key==='ArrowRight')lbShow(lbI+1)},true);
 }
+(function(){const a=document.getElementById('bgm'),b=document.getElementById('mus');let fade;
+function vol(t){clearInterval(fade);fade=setInterval(()=>{const d=t-a.volume;if(Math.abs(d)<.03){a.volume=t;clearInterval(fade);if(t===0)a.pause();return}a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(d)*.03))},60)}
+function on(){a.volume=0;a.play().then(()=>{vol(.45);b.classList.add('on');b.setAttribute('aria-label','Müziği kapat')}).catch(()=>{})}
+function off(){vol(0);b.classList.remove('on');b.setAttribute('aria-label','Müziği aç')}
+b.onclick=e=>{e.stopPropagation();if(b.classList.contains('on')){off();try{localStorage.setItem('mute','1')}catch(_){}}else{on();try{localStorage.removeItem('mute')}catch(_){}}};
+let muted=false;try{muted=localStorage.getItem('mute')==='1'}catch(_){}
+if(!muted){const first=e=>{if(e.target.closest&&e.target.closest('#mus'))return;removeEventListener('pointerdown',first,true);let m=false;try{m=localStorage.getItem('mute')==='1'}catch(_){}if(!m&&!b.classList.contains('on'))on()};addEventListener('pointerdown',first,true)}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!a.paused)a.pause();else if(!document.hidden&&b.classList.contains('on'))a.play().catch(()=>{})});
+})();
 </script>
 </body>
 </html>
