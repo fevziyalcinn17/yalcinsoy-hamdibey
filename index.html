@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yalçınsoy Hamdibey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quiet, cinematic, corporate luxury; the building speaks, the UI whispers.
+   IDEA: a sales gallery's lit maquette: the photo and a turning model of the same block.
+   PICTURE: full-bleed photoreal building (day/sunset/night) or a rotating 3D massing, flats glow gold.
+   COLOUR and TYPE: night glass panels, warm white, champagne gold #d6b26e accent; Inter 300/500.
+   LAYOUT: full-screen stage, top bar, floor rail left, glass detail panel right (bottom sheet on phones). */
+:root{color-scheme:dark;--gold:#d6b26e;--gold-a:rgba(214,178,110,.42);--ink:#f5f2ec;--mute:rgba(245,242,236,.62);--glass:rgba(18,18,20,.58);--line:rgba(255,255,255,.12)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0b0b0d;color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+#stage{position:fixed;inset:0}
+.layer{position:absolute;inset:0;transition:opacity 1.4s ease,transform .8s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:761px) and (min-aspect-ratio:4/5){body.po #photo{transform:translateX(-11vw) scale(1.24)}}
+@media(max-aspect-ratio:4/5){#photo{inset:auto;left:50%;top:96px;width:250vw;height:calc(250vw * .5581);transform:translateX(-51%);-webkit-mask-image:linear-gradient(#000 82%,transparent);mask-image:linear-gradient(#000 82%,transparent)}}
+.ph{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:var(--fx,50%) 50%;opacity:0;transition:opacity 1.6s ease}
+.ph.on{opacity:1}
+.ph:not([src]){display:none}
+#ov{position:absolute;inset:0;width:100%;height:100%}
+#ov polygon{fill:transparent;stroke:transparent;stroke-width:1.5;transition:fill .25s,stroke .25s;cursor:pointer;vector-effect:non-scaling-stroke}
+#ov g.hov polygon{fill:rgba(214,178,110,.32);stroke:rgba(240,214,160,.9)}
+#ov g.sel polygon{fill:rgba(214,178,110,.5);stroke:#f3dcaa}
+#ov g.flo polygon{fill:rgba(214,178,110,.3);stroke:rgba(240,214,160,.55)}
+#photo{cursor:grab;touch-action:pan-y}#photo.drag{cursor:grabbing}
+.ph.fr{transition:opacity .45s ease}
+.orbit{position:fixed;left:50%;bottom:76px;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);border-radius:999px;padding:4px}
+.orbit button{width:44px;height:40px;border-radius:999px;font-size:18px}
+.orbit button:hover{background:rgba(255,255,255,.1)}
+.orbit span{font-size:12px;color:var(--mute);min-width:84px;text-align:center;white-space:nowrap}
+body.m3d .orbit{display:none}
+#sky{background:linear-gradient(#9cc6ec,#e6eef5 60%,#d9d3c4)}
+#sky.sunset{background:linear-gradient(#3d3b67,#c66a5a 45%,#f4b36f 75%,#e9c79c)}
+#sky.night{background:linear-gradient(#03060f,#0b1630 55%,#1a2238)}
+#gl{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+.vig{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(0,0,0,.55),transparent 22%,transparent 70%,rgba(0,0,0,.6))}
+header{position:fixed;top:0;left:0;right:0;display:flex;align-items:center;gap:16px;padding:18px max(3vw,16px);z-index:5;flex-wrap:wrap}
+.brand{display:flex;flex-direction:column;line-height:1.1;margin-right:auto}
+.brand b{font-weight:600;letter-spacing:.32em;font-size:15px}
+.brand span{font-size:12px;color:var(--mute);margin-top:4px}
+.seg{display:flex;background:var(--glass);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4);border:1px solid var(--line);border-radius:999px;padding:4px}
+.seg button{min-height:36px;padding:0 15px;border-radius:999px;font-size:13px;color:var(--mute);transition:background .3s,color .3s;white-space:nowrap}
+.seg button[aria-pressed=true]{background:rgba(255,255,255,.92);color:#111}
+.rail{position:fixed;left:max(3vw,16px);top:50%;transform:translateY(-50%);z-index:4;display:flex;flex-direction:column;gap:6px;background:var(--glass);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid var(--line);border-radius:22px;padding:8px}
+.rail button{width:44px;height:44px;border-radius:14px;font-size:14px;font-weight:500;color:var(--mute);transition:.25s}
+.rail button:hover{color:var(--ink);background:rgba(255,255,255,.08)}
+.rail button[aria-pressed=true]{background:var(--gold);color:#16120a}
+.rail small{font-size:10px;color:var(--mute);text-align:center;padding-top:2px}
+.hint{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:3;font-size:13px;color:var(--mute);background:var(--glass);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--line);padding:9px 16px;border-radius:999px;white-space:nowrap;transition:opacity .4s}
+#tip{position:fixed;z-index:6;pointer-events:none;background:rgba(15,15,17,.82);border:1px solid var(--line);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:7px 11px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .15s;white-space:nowrap}
+#tip b{color:var(--gold);font-weight:500}
+aside{position:fixed;z-index:7;top:84px;right:max(3vw,16px);bottom:24px;width:380px;background:var(--glass);backdrop-filter:blur(28px) saturate(1.5);-webkit-backdrop-filter:blur(28px) saturate(1.5);border:1px solid var(--line);border-radius:28px;padding:26px;overflow:auto;transform:translateX(calc(100% + 40px));transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+aside.open{transform:none}
+.x{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;background:rgba(255,255,255,.1);font-size:20px;line-height:40px}
+.kick{font-size:13px;color:var(--gold)}
+h1{font-weight:300;font-size:40px;line-height:1.05;margin:4px 0 6px;letter-spacing:-.01em}
+.st{display:inline-flex;align-items:center;gap:7px;font-size:13px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.08)}
+.st i{width:8px;height:8px;border-radius:50%;background:#5fd08a}
+.st.r i{background:#e8b84a}.st.s i{background:#e06a5f}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin:20px 0}
+.grid div{background:rgba(20,20,22,.7);padding:12px 14px}
+.grid span{display:block;font-size:12px;color:var(--mute)}
+.grid b{font-weight:500;font-size:17px;white-space:nowrap}
+.price{font-size:30px;font-weight:300;white-space:nowrap}
+.note{font-size:12px;color:var(--mute)}
+.plan{position:relative;margin:18px 0 10px;border-radius:16px;overflow:hidden;background:#f4f2ee;cursor:zoom-in}
+.plan img{display:block;width:100%;filter:contrast(1.05)}
+.plan svg{position:absolute;inset:0;width:100%;height:100%}
+.plan polygon{fill:rgba(214,178,110,.42);stroke:#b8913f;stroke-width:5}
+.rooms{list-style:none;margin:8px 0 0;padding:0;font-size:14px}
+.rooms li{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)}
+.rooms li span:last-child{color:var(--mute);white-space:nowrap}
+.wa{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:22px;min-height:52px;border-radius:16px;background:var(--gold);color:#16120a;font-weight:600;text-decoration:none;font-size:16px;transition:filter .2s}
+.wa:hover{filter:brightness(1.08)}
+.row2{display:flex;gap:8px;margin-top:10px}
+.row2 button{flex:1;min-height:44px;border-radius:14px;background:rgba(255,255,255,.08);font-size:14px}
+#zoom{position:fixed;inset:0;z-index:9;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;padding:4vw}
+#zoom.on{display:flex}
+#zoom .plan{max-width:1200px;width:100%;cursor:zoom-out}
+.load{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#0b0b0d;transition:opacity .8s}
+.load b{letter-spacing:.4em;font-weight:500}
+.load span{font-size:13px;color:var(--mute)}
+.load.done{opacity:0;pointer-events:none}
+@media(max-width:760px){
+ header{padding:12px 14px;gap:8px}
+ .brand{width:100%}
+ .seg button{padding:0 11px;font-size:12px;min-height:34px}
+ .rail{top:auto;bottom:16px;left:50%;transform:translateX(-50%);flex-direction:row;padding:6px}
+ .rail small{display:none}
+ .hint{display:none}
+ .orbit{bottom:80px}
+ aside{top:auto;left:0;right:0;bottom:0;width:auto;max-height:54vh;border-radius:26px 26px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%)}
+ h1{font-size:32px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px -4px 6px;padding:0 4px 8px;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+.gal::-webkit-scrollbar{display:none}
+.gal button{flex:0 0 78%;scroll-snap-align:start;position:relative;border-radius:14px;overflow:hidden;aspect-ratio:16/9;padding:0;cursor:zoom-in;background:#ddd}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .6s}
+.gal button:hover img{transform:scale(1.04)}
+.gal span{position:absolute;left:10px;bottom:8px;color:#fff;font-size:12px;font-weight:600;letter-spacing:.02em;text-shadow:0 1px 6px rgba(0,0,0,.6)}
+.sec{font-size:13px;font-weight:600;margin-top:22px;letter-spacing:.01em}
+#lb{position:fixed;inset:0;z-index:80;background:rgba(8,8,10,.94);display:none;align-items:center;justify-content:center;flex-direction:column}
+#lb.on{display:flex}
+#lb img{max-width:94vw;max-height:80vh;border-radius:12px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+#lb p{color:#eee;font-size:14px;margin:14px 0 0}
+#lb .lx{position:absolute;top:16px;right:18px;color:#fff;font-size:30px;width:44px;height:44px}
+#lb .ln{position:absolute;top:50%;transform:translateY(-50%);color:#fff;font-size:42px;width:56px;height:80px;opacity:.8}
+#lb .ln.p{left:8px}#lb .ln.n{right:8px}
+</style>
+</head>
+<body>
+<div class="load" id="load"><b>YALÇINSOY</b><span id="lp">Yükleniyor…</span></div>
+<div id="stage">
+  <div class="layer" id="photo">
+    <img class="ph on" id="ph-day" data-src="img/gunduz.jpg" alt="Yalçınsoy Hamdibey binası, gündüz">
+    <img class="ph" id="ph-sunset" data-src="img/gunbatimi.jpg" alt="Gün batımında bina">
+    <img class="ph" id="ph-night" data-src="img/gece.jpg" alt="Gece aydınlatmasıyla bina">
+    <img class="ph fr" id="fr-1" data-src="img/a1.jpg" alt="Binanın 2. açıdan görünümü">
+    <img class="ph fr" id="fr-2" data-src="img/a3.jpg" alt="Binanın 3. açıdan görünümü">
+    <img class="ph fr" id="fr-3" data-src="img/a4.jpg" alt="Binanın 4. açıdan görünümü">
+    <img class="ph fr" id="fr-4" data-src="img/a5.jpg" alt="Binanın 5. açıdan görünümü">
+    <img class="ph fr" id="fr-5" data-src="img/a6.jpg" alt="Binanın 6. açıdan görünümü">
+    <img class="ph fr" id="fr-6" data-src="img/a7.jpg" alt="Binanın 7. açıdan görünümü">
+    <svg id="ov" viewBox="0 0 5504 3072" preserveAspectRatio="xMidYMid slice" aria-label="Seçilebilir daireler"></svg>
+  </div>
+  <div class="layer" id="three" style="opacity:0;pointer-events:none">
+    <div class="layer" id="sky"></div>
+    <canvas id="gl"></canvas>
+  </div>
+  <div class="vig"></div>
+</div>
+
+<header>
+  <div class="brand"><b>YALÇINSOY</b><span>Hamdibey Konutları · Ayvacık, Çanakkale</span></div>
+  <div class="seg" role="group" aria-label="Görünüm">
+    <button id="m-photo" aria-pressed="true">360° Fotoğraf</button>
+    <button id="m-3d" aria-pressed="false">3D model</button>
+  </div>
+  <div class="seg" role="group" aria-label="Zaman">
+    <button data-t="day" aria-pressed="true">Gündüz</button>
+    <button data-t="sunset" aria-pressed="false">Gün batımı</button>
+    <button data-t="night" aria-pressed="false">Gece</button>
+  </div>
+</header>
+
+<nav class="rail" aria-label="Katlar" id="rail"></nav>
+<div class="orbit" id="orbit"><button id="ol" aria-label="Sola döndür">‹</button><span id="oc">Açı 1 / 7</span><button id="or" aria-label="Sağa döndür">›</button></div>
+<div class="hint" id="hint">Sürükleyerek döndürün, daireye dokunun</div>
+<div id="tip"></div>
+
+<aside id="panel" aria-live="polite">
+  <button class="x" id="close" aria-label="Kapat">×</button>
+  <div id="pc"></div>
+</aside>
+<div id="lb"><button class="lx" aria-label="Kapat">×</button><button class="ln p" aria-label="Önceki">‹</button><img alt=""><p></p><button class="ln n" aria-label="Sonraki">›</button></div>
+<div id="zoom"><div class="plan" id="zplan"></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- DATA ---------- */
+// WhatsApp numarası: ülke koduyla, boşluksuz (ör. 905xxxxxxxxx). Boşken WhatsApp kişi seçtirir.
+const WA = '905357167901';
+// Kat planından (1K.pdf) alınan gerçek oda alanları. Brüt, fiyat ve durum ÖRNEKTİR.
+const TYPES = {
+  A:{code:'BB4',rooms:[['Salon',19.15],['Mutfak',10.46],['Yatak odası I',9.37],['Yatak odası II',10.84],['Banyo',4.38],['Hol',6.00],['Giriş holü',3.87]],balkon:11.94,brut:86,
+     plan:'13,15 1032,15 1032,285 835,285 835,472 13,472',
+     fp:[[140,75],[1052,75],[1052,345],[855,345],[855,532],[140,532]]},
+  B:{code:'BB5',rooms:[['Salon',19.36],['Mutfak',9.21],['Yatak odası I',12.87],['Yatak odası II',9.43],['Banyo',4.23],['Hol',8.44]],balkon:11.02,brut:84,
+     plan:'1047,15 1450,15 1450,285 1558,285 1558,483 1415,483 1415,740 1450,740 1450,958 1047,958',
+     fp:[[1067,75],[1470,75],[1470,1018],[1067,1018]]},
+  C:{code:'BB6',rooms:[['Salon',18.64],['Mutfak',10.81],['Yatak odası I',9.12],['Yatak odası II',11.56],['Banyo',4.38],['Hol',8.04]],balkon:12.52,brut:85,
+     plan:'13,476 720,476 720,600 865,600 865,745 1032,745 1032,958 13,958',
+     fp:[[140,536],[740,536],[740,660],[885,660],[885,805],[1052,805],[1052,1018],[140,1018]]}
+};
+const STAT = {a:'Satışta',r:'Rezerve',s:'Satıldı'};
+const SAMPLE_ST = {'2A':'s','1A':'s','2C':'s','3B':'s'};
+const UNITS = [];
+for (let k=1;k<=4;k++) ['A','B','C'].forEach((t,i)=>{
+  const T=TYPES[t], net=T.rooms.reduce((s,r)=>s+r[1],0);
+  UNITS.push({id:k+t,kat:k,type:t,no:(k-1)*3+i+1,oda:'2+1',net,brut:T.brut,price:3150000+k*120000+(t==='B'?60000:0),st:SAMPLE_ST[k+t]||'a'});
+});
+// Fotoğraf üzerindeki daire alanları (5504×3072 görsel pikselleri)
+const PHOTO = {"4A": "1730,1210 2260,983 2260,1227 1730,1430", "4C": "2260,983 2854,730 3510,824 3510,1081 2854,1000 2260,1227", "4B": "3510,824 3824,870 3824,1120 3510,1081", "3A": "1730,1430 2260,1227 2260,1536 1730,1650", "3C": "2260,1227 2854,1000 3510,1081 3510,1464 2854,1410 2260,1536", "3B": "3510,1081 3824,1120 3824,1490 3510,1464", "2A": "1730,1650 2260,1536 2260,1851 1730,1870", "2C": "2260,1536 2854,1410 3510,1464 3510,1850 2854,1830 2260,1851", "2B": "3510,1464 3824,1490 3824,1860 3510,1850", "1A": "1730,1870 2260,1851 2260,2142 1730,2090", "1C": "2260,1851 2854,1830 3510,1850 3510,2207 2854,2200 2260,2142", "1B": "3510,1850 3824,1860 3824,2210 3510,2207"};
+const FOCUS_X = 51;
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const tl=n=>n.toLocaleString('tr-TR')+' ₺';
+const byId=id=>UNITS.find(u=>u.id===id);
+let mode='photo', time='day', sel=null, floor=null, hovered=null;
+document.documentElement.style.setProperty('--fx',FOCUS_X+'%');
+
+/* ---------- rail ---------- */
+$('#rail').innerHTML=[4,3,2,1].map(k=>`<button data-k="${k}" aria-pressed="false" aria-label="${k}. kat">${k}</button>`).join('')+'<small>KAT</small>';
+$('#rail').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=+b.dataset.k;setFloor(floor===k?null:k)});
+function setFloor(k){floor=k;$('#rail').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.k===k));refresh();
+  if(k) showFloor(k); else if(!sel) closePanel();}
+
+/* ---------- photo overlay ---------- */
+const ov=$('#ov');
+const FRAMES=[null, {"src": "img/a1.jpg", "p": {"4A": ["2048,488 2860,488 2860,944 2048,944"], "4C": ["2860,488 3672,488 3672,944 2860,944"], "3A": ["2048,944 2860,944 2860,1400 2048,1400"], "3C": ["2860,944 3672,944 3672,1400 2860,1400"], "2A": ["2048,1400 2860,1400 2860,1856 2048,1856"], "2C": ["2860,1400 3672,1400 3672,1856 2860,1856"], "1A": ["2048,1856 2860,1856 2860,2312 2048,2312"], "1C": ["2860,1856 3672,1856 3672,2312 2860,2312"]}}, {"src": "img/a3.jpg", "p": {"4A": ["1700,780 2260,670 2260,1064 1700,1153"], "4C": ["2260,670 2820,560 2820,976 2260,1064", "2820,560 3849,897 3849,1221 2820,976"], "3A": ["1700,1153 2260,1064 2260,1459 1700,1526"], "3C": ["2260,1064 2820,976 2820,1392 2260,1459", "2820,976 3849,1221 3849,1545 2820,1392"], "2A": ["1700,1526 2260,1459 2260,1854 1700,1899"], "2C": ["2260,1459 2820,1392 2820,1808 2260,1854", "2820,1392 3849,1545 3849,1869 2820,1808"], "1A": ["1700,1899 2260,1854 2260,2248 1700,2272"], "1C": ["2260,1854 2820,1808 2820,2224 2260,2248", "2820,1808 3849,1869 3849,2194 2820,2224"], "4B": ["3849,897 4312,1048 4312,1331 3849,1221"], "3B": ["3849,1221 4312,1331 4312,1614 3849,1545"], "2B": ["3849,1545 4312,1614 4312,1897 3849,1869"], "1B": ["3849,1869 4312,1897 4312,2180 3849,2194"]}}, {"src": "img/a4.jpg", "p": {"4C": ["1740,1140 2485,767 2485,1122 1740,1370"], "4B": ["2485,767 2820,600 2820,1010 2485,1122", "2820,600 3888,780 3888,1130 2820,1010"], "3C": ["1740,1370 2485,1122 2485,1476 1740,1600"], "3B": ["2485,1122 2820,1010 2820,1420 2485,1476", "2820,1010 3888,1130 3888,1480 2820,1420"], "2C": ["1740,1600 2485,1476 2485,1830 1740,1830"], "2B": ["2485,1476 2820,1420 2820,1830 2485,1830", "2820,1420 3888,1480 3888,1830 2820,1830"], "1C": ["1740,1830 2485,1830 2485,2184 1740,2060"], "1B": ["2485,1830 2820,1830 2820,2240 2485,2184", "2820,1830 3888,1830 3888,2180 2820,2240"]}}, {"src": "img/a5.jpg", "p": {"4B": ["1968,712 3680,712 3680,1109 1968,1109"], "3B": ["1968,1109 3680,1109 3680,1506 1968,1506"], "2B": ["1968,1506 3680,1506 3680,1903 1968,1903"], "1B": ["1968,1903 3680,1903 3680,2300 1968,2300"]}}, {"src": "img/a6.jpg", "p": {"4B": ["1512,820 3000,600 3000,1050 1512,1195", "3000,600 3347,786 3347,1172 3000,1050"], "3B": ["1512,1195 3000,1050 3000,1500 1512,1570", "3000,1050 3347,1172 3347,1559 3000,1500"], "2B": ["1512,1570 3000,1500 3000,1950 1512,1945", "3000,1500 3347,1559 3347,1945 3000,1950"], "1B": ["1512,1945 3000,1950 3000,2400 1512,2320", "3000,1950 3347,1945 3347,2332 3000,2400"], "4A": ["3347,786 4120,1200 4120,1445 3347,1172"], "3A": ["3347,1172 4120,1445 4120,1690 3347,1559"], "2A": ["3347,1559 4120,1690 4120,1935 3347,1945"], "1A": ["3347,1945 4120,1935 4120,2180 3347,2332"]}}, {"src": "img/a7.jpg", "p": {"4B": ["1712,1072 2421,994 2421,1288 1712,1344"], "4A": ["2421,994 4000,820 4000,1163 2421,1288"], "3B": ["1712,1344 2421,1288 2421,1582 1712,1616"], "3A": ["2421,1288 4000,1163 4000,1506 2421,1582"], "2B": ["1712,1616 2421,1582 2421,1876 1712,1888"], "2A": ["2421,1582 4000,1506 4000,1849 2421,1876"], "1B": ["1712,1888 2421,1876 2421,2170 1712,2160"], "1A": ["2421,1876 4000,1849 4000,2192 2421,2170"]}}];
+FRAMES[0]={src:null,p:{"4B": ["1730,1210 2078,1061 2078,1297 1730,1430"], "4A": ["2078,1061 2854,730 2854,1000 2078,1297", "2860,730 3342,800 3342,1060 2860,1000"], "4C": ["3342,800 3824,870 3824,1120 3342,1060"], "3B": ["1730,1430 2078,1297 2078,1576 1730,1650"], "3A": ["2078,1297 2854,1000 2854,1410 2078,1576", "2860,1000 3342,1060 3342,1450 2860,1410"], "3C": ["3342,1060 3824,1120 3824,1490 3342,1450"], "2B": ["1730,1650 2078,1576 2078,1858 1730,1870"], "2A": ["2078,1576 2854,1410 2854,1830 2078,1858", "2860,1410 3342,1450 3342,1845 2860,1830"], "2C": ["3342,1450 3824,1490 3824,1860 3342,1845"], "1B": ["1730,1870 2078,1858 2078,2124 1730,2090"], "1A": ["2078,1858 2854,1830 2854,2200 2078,2124", "2860,1830 3342,1845 3342,2205 2860,2200"], "1C": ["3342,1845 3824,1860 3824,2210 3342,2205"]}};
+let fi=0;
+const gid=e=>{const g=e.target.closest&&e.target.closest('[data-id]');return g&&g.dataset.id};
+function drawOv(){const P=FRAMES[fi].p;ov.innerHTML=UNITS.filter(u=>P[u.id]).map(u=>`<g data-id="${u.id}">${P[u.id].map(pt=>`<polygon points="${pt}"></polygon>`).join('')}</g>`).join('');refresh()}
+function setFrame(i){fi=(i+FRAMES.length)%FRAMES.length;if(fi!==0&&time!=='day')setTime('day');
+  document.querySelectorAll('.ph.fr').forEach(im=>im.classList.toggle('on',im.id==='fr-'+fi));
+  ['day','sunset','night'].forEach(k=>$('#ph-'+k).classList.toggle('on',fi===0&&k===time));
+  $('#oc').textContent='Açı '+(fi+1)+' / '+FRAMES.length;drawOv()}
+$('#ol').onclick=()=>setFrame(fi-1);$('#or').onclick=()=>setFrame(fi+1);
+drawOv();
+let dragX=null,dragged=false;const ph=$('#photo');
+ph.addEventListener('pointerdown',e=>{dragX=e.clientX;dragged=false});
+addEventListener('pointermove',e=>{if(dragX===null)return;const dx=e.clientX-dragX;if(Math.abs(dx)>8){dragged=true;ph.classList.add('drag')}if(Math.abs(dx)>Math.max(60,innerWidth/14)){setFrame(fi+(dx<0?1:-1));dragX=e.clientX}});
+addEventListener('pointerup',()=>{dragX=null;ph.classList.remove('drag')});
+ov.addEventListener('pointerover',e=>{const id=gid(e);if(id&&dragX===null)hover(id,e)});
+ov.addEventListener('pointermove',e=>{if(hovered)moveTip(e)});
+ov.addEventListener('pointerout',()=>hover(null));
+ov.addEventListener('click',e=>{if(dragged)return;const id=gid(e);if(id)select(id)});
+
+const tip=$('#tip');
+function hover(id,e){hovered=id;refresh();if(id&&e&&e.pointerType!=='touch'){const u=byId(id);tip.innerHTML=`<b>Daire ${u.no}</b> · ${u.kat}. kat · ${u.oda} · ${STAT[u.st]}`;tip.style.opacity=1;moveTip(e)}else tip.style.opacity=0}
+function moveTip(e){tip.style.left=Math.min(e.clientX+16,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=(e.clientY+16)+'px'}
+
+function refresh(){
+  ov.querySelectorAll('g[data-id]').forEach(p=>{const u=byId(p.dataset.id);
+    p.classList.toggle('sel',sel===u.id);p.classList.toggle('hov',hovered===u.id&&sel!==u.id);p.classList.toggle('flo',floor===u.kat&&sel!==u.id&&hovered!==u.id)});
+  if(window.paint3d) paint3d();
+}
+
+/* ---------- panel ---------- */
+const panel=$('#panel'), pc=$('#pc');
+function planHTML(types){return `<img src="img/plan.png" alt="Normal kat planı"><svg viewBox="0 0 1580 970">${types.map(t=>`<polygon points="${TYPES[t].plan}"/>`).join('')}</svg>`}
+const IC=[['salon','Salon'],['mutfak','Mutfak'],['yatak1','Yatak odası I'],['yatak2','Yatak odası II'],['banyo','Banyo']];
+let lbList=[],lbI=0;
+function lbShow(i){lbI=(i+lbList.length)%lbList.length;const [f,n]=lbList[lbI];$('#lb img').src=f;$('#lb p').textContent=n;$('#lb').classList.add('on')}
+function select(id){
+  sel=id;hovered=null;tip.style.opacity=0;const u=byId(id),T=TYPES[u.type];
+  floor=null;$('#rail').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed','false'));
+  const msg=`Merhaba, Yalçınsoy Hamdibey projesindeki ${u.no} nolu daire (${u.oda}) hakkında bilgi almak istiyorum.`;
+  pc.innerHTML=`
+   <div class="kick">${u.kat}. kat · ${T.code}</div>
+   <h1>Daire ${u.no}</h1>
+   <span class="st ${u.st==='r'?'r':u.st==='s'?'s':''}"><i></i>${STAT[u.st]}</span>
+   <div class="grid">
+     <div><span>Kat</span><b>${u.kat}. kat</b></div>
+     <div><span>Daire no</span><b>${u.no}</b></div>
+     <div><span>Oda sayısı</span><b>${u.oda}</b></div>
+     <div><span>Balkon</span><b>${fmt(T.balkon)} m²</b></div>
+     <div><span>Net alan</span><b>${fmt(u.net)} m²</b></div>
+     <div><span>Brüt alan</span><b>${u.brut} m²</b></div>
+   </div>
+   <div class="sec">İç mekân</div>
+   <div class="gal" id="gal">${IC.map((r,i)=>`<button data-i="${i}"><img loading="lazy" src="img/ic/${T.code}_${r[0]}.jpg" alt="${r[1]}"><span>${r[1]}</span></button>`).join('')}</div>
+   <div class="note">Temsilî iç mekân görselleridir. Görsele dokunarak büyütün.</div>
+   <div class="plan" id="pplan">${planHTML([u.type])}</div>
+   <div class="note">Normal kat planı. Daireniz altın renkle işaretli; büyütmek için dokunun.</div>
+   <ul class="rooms">${T.rooms.map(r=>`<li><span>${r[0]}</span><span>${fmt(r[1])} m²</span></li>`).join('')}<li><span>Balkon</span><span>${fmt(T.balkon)} m²</span></li></ul>
+   <a class="wa" href="https://wa.me/${WA}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">
+     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.5 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.1 1.3Z"/></svg>
+     WhatsApp ile bilgi al</a>
+   <div class="row2"><button id="b3d">${mode==='3d'?'Fotoğrafta göster':'3D modelde göster'}</button><button id="bfl">${u.kat}. katı göster</button></div>
+   <p class="note" style="margin-top:16px">Oda alanları ve net alan mimari projeden alınmıştır. Brüt alan örnek değerdir. Fiyat bilgisi için WhatsApp üzerinden bize ulaşın.</p>`;
+  panel.classList.add('open');document.body.classList.add('po');$('#hint').style.opacity=0;
+  $('#pplan').onclick=()=>{$('#zplan').innerHTML=planHTML([u.type]);$('#zoom').classList.add('on')};
+  lbList=IC.map(r=>[`img/ic/${T.code}_${r[0]}.jpg`,`Daire ${u.no} · ${r[1]}`]);
+  $('#gal').querySelectorAll('button').forEach(b=>b.onclick=()=>lbShow(+b.dataset.i));
+  $('#b3d').onclick=()=>setMode(mode==='3d'?'photo':'3d');
+  $('#bfl').onclick=()=>{sel=null;setFloor(u.kat)};
+  refresh(); if(window.focus3d) focus3d(u);
+}
+function showFloor(k){
+  sel=null;const us=UNITS.filter(u=>u.kat===k), av=us.filter(u=>u.st==='a').length;
+  pc.innerHTML=`<div class="kick">Kat seçimi</div><h1>${k}. kat</h1><span class="st"><i></i>${av} daire satışta</span>
+   <div class="plan" id="pplan">${planHTML(['A','B','C'])}</div>
+   <div class="note">Her katta 3 adet 2+1 daire, asansör ve merdiven çekirdeği.</div>
+   <ul class="rooms">${us.map(u=>`<li><span><button data-u="${u.id}" style="text-decoration:underline;text-underline-offset:3px;min-height:32px">Daire ${u.no}</button> · ${fmt(u.net)} m²</span><span>${STAT[u.st]}</span></li>`).join('')}</ul>`;
+  panel.classList.add('open');document.body.classList.add('po');$('#hint').style.opacity=0;
+  pc.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>select(b.dataset.u));
+  $('#pplan').onclick=()=>{$('#zplan').innerHTML=planHTML(['A','B','C']);$('#zoom').classList.add('on')};
+  refresh();
+}
+function closePanel(){panel.classList.remove('open');document.body.classList.remove('po');sel=null;refresh()}
+$('#close').onclick=()=>{closePanel();setFloor(null)};
+$('#zoom').onclick=()=>$('#zoom').classList.remove('on');
+addEventListener('keydown',e=>{if(e.key==='Escape'){$('#zoom').classList.remove('on');closePanel()}if(mode==='photo'&&!e.target.closest('aside')){if(e.key==='ArrowLeft')setFrame(fi-1);if(e.key==='ArrowRight')setFrame(fi+1)}});
+
+/* ---------- time of day ---------- */
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>setTime(b.dataset.t));
+function setTime(t){time=t;document.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  if(t!=='day'&&fi!==0){fi=0;document.querySelectorAll('.ph.fr').forEach(im=>im.classList.remove('on'));$('#oc').textContent='Açı 1 / '+FRAMES.length;drawOv()}
+  ['day','sunset','night'].forEach(k=>$('#ph-'+k).classList.toggle('on',fi===0&&k===t));
+  $('#sky').className='layer'+(t==='day'?'':' '+t); if(window.light3d) light3d(t);}
+
+/* ---------- mode ---------- */
+$('#m-photo').onclick=()=>setMode('photo');$('#m-3d').onclick=()=>setMode('3d');
+function setMode(m){mode=m;$('#m-photo').setAttribute('aria-pressed',m==='photo');$('#m-3d').setAttribute('aria-pressed',m==='3d');
+  $('#photo').style.opacity=m==='photo'?1:0;$('#photo').style.pointerEvents=m==='photo'?'':'none';
+  $('#three').style.opacity=m==='3d'?1:0;$('#three').style.pointerEvents=m==='3d'?'':'none';
+  $('#hint').textContent='Sürükleyerek döndürün, daireye dokunun';document.body.classList.toggle('m3d',m==='3d');
+  if(m==='3d'&&!window.paint3d) init3d(); if(sel) select(sel);}
+
+/* ---------- loader ---------- */
+const imgs=[...document.querySelectorAll('.ph')];if(Object.keys(PHOTO).length)imgs.forEach(i=>i.src=i.dataset.src);let n=0;
+const done=()=>{if(++n>=1)$('#load').classList.add('done')};
+imgs[0].complete?done():(imgs[0].onload=done,imgs[0].onerror=done);
+setTimeout(()=>$('#load').classList.add('done'),6000);
+if(!Object.keys(PHOTO).length){const b=$('#m-photo');b.disabled=true;b.title='Fotoğraf görünümü ekleniyor';b.style.opacity=.45;setTimeout(()=>setMode('3d'),50);$('#load').classList.add('done')}
+
+/* ---------- 3D ---------- */
+function init3d(){
+  if(!window.THREE){$('#hint').textContent='3D kütüphanesi yüklenemedi';return}
+  const cv=$('#gl'), R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+  R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+  R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;
+  const S=new THREE.Scene(), C=new THREE.PerspectiveCamera(38,1,.5,500);
+  const ctl=new THREE.OrbitControls(C,cv);ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.enablePan=false;
+  ctl.minDistance=24;ctl.maxDistance=95;ctl.maxPolarAngle=Math.PI*.47;ctl.minPolarAngle=.25;ctl.autoRotate=true;ctl.autoRotateSpeed=.6;
+  ctl.target.set(0,8,0);C.position.set(34,16,38);
+  ctl.addEventListener('start',()=>ctl.autoRotate=false);
+  // plan px -> metres, centred
+  const PX=75, W=(1470-140)/PX, D=(1018-75)/PX;
+  const P=([x,y])=>[(x-140)/PX-W/2,(y-75)/PX-D/2];
+  const G0=3.6, FH=3.1, NF=4, TOP=G0+FH*NF;
+  const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.7,metalness:0},o));
+  const mWall=M(0x3b3e44,{roughness:.85}), mWhite=M(0xf1efe9,{roughness:.5}), mStone=M(0xd8cfbf), mWood=M(0xb57a45,{roughness:.6});
+  const mGlass=M(0x1b2633,{roughness:.08,metalness:.6,emissive:0xffc477,emissiveIntensity:0});
+  const mRail=new THREE.MeshPhysicalMaterial({color:0xcfe6ff,roughness:.05,metalness:0,transparent:true,opacity:.22,depthWrite:false});
+  const box=(w,h,d,m,x,y,z)=>{const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;S.add(o);return o};
+  const rr=(w,d,r)=>{const s=new THREE.Shape(),x=-w/2,y=-d/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+d-r);s.quadraticCurveTo(x+w,y+d,x+w-r,y+d);s.lineTo(x+r,y+d);s.quadraticCurveTo(x,y+d,x,y+d-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s};
+  const ext=(shape,h,m,y)=>{const g=new THREE.ExtrudeGeometry(shape,{depth:h,bevelEnabled:false,curveSegments:16});g.rotateX(-Math.PI/2);const o=new THREE.Mesh(g,m);o.position.y=y;o.castShadow=o.receiveShadow=true;S.add(o);return o};
+  // ground, road
+  const gnd=new THREE.Mesh(new THREE.CircleGeometry(160,64),M(0x4f5c3a,{roughness:1}));gnd.rotation.x=-Math.PI/2;gnd.receiveShadow=true;S.add(gnd);
+  box(W+10,.12,D+10,M(0xa9a194),0,.06,0);
+  box(9,.05,160,M(0x2c2e31,{roughness:.9}),W/2+10,.03,0);box(160,.05,9,M(0x2c2e31,{roughness:.9}),0,.03,D/2+10);
+  // ground floor (stone, glass lobby)
+  box(W,G0,D,mStone,0,G0/2,0);
+  box(4,2.6,.1,mGlass,W/2-3,1.4,D/2+.02).rotation.y=0;
+  [[-W/2+3,D/2],[-W/2+8,D/2],[2,D/2]].forEach(([x,z])=>box(2.6,1.6,.1,mGlass,x,1.9,z+.02));
+  // residential floors
+  const slabSh=rr(W+3,D+3,2.2), railOut=rr(W+3,D+3,2.2), railIn=rr(W+2.9,D+2.9,2.15);railOut.holes.push(railIn);
+  for(let f=0;f<NF;f++){
+    const y=G0+f*FH;
+    box(W,FH,D,mWall,0,y+FH/2,0);
+    ext(slabSh,.28,mWhite,y);
+    ext(railOut,1.05,mRail,y+.28);
+    // windows on 4 facades
+    const wy=y+.28+1.35;
+    for(let i=0;i<6;i++){const x=-W/2+1.6+i*(W-3.2)/5;box(1.9,2.4,.08,mGlass,x,wy,D/2+.01);box(1.9,2.4,.08,mGlass,x,wy,-D/2-.01)}
+    for(let i=0;i<4;i++){const z=-D/2+1.6+i*(D-3.2)/3;box(.08,2.4,1.9,mGlass,W/2+.01,wy,z);box(.08,2.4,1.9,mGlass,-W/2-.01,wy,z)}
+    [-W/2+4.6,-W/2+9.3,W/2-3.3].forEach(x=>{box(.9,FH-.3,.12,mWood,x,y+FH/2+.1,D/2+.06);box(.9,FH-.3,.12,mWood,x,y+FH/2+.1,-D/2-.06)});
+  }
+  ext(rr(W+3,D+3,2.2),.35,mWhite,TOP);
+  box(W-.4,.9,D-.4,mWhite,0,TOP+.8,0);
+  // sign
+  const sc=document.createElement('canvas');sc.width=1024;sc.height=128;const sx=sc.getContext('2d');sx.fillStyle='#16171a';sx.font='600 84px Inter,Arial';sx.textAlign='center';sx.textBaseline='middle';sx.fillText('YALÇINSOY',512,68);
+  const sTex=new THREE.CanvasTexture(sc);sTex.encoding=THREE.sRGBEncoding;
+  const sign=new THREE.Mesh(new THREE.PlaneGeometry(6,.75),new THREE.MeshStandardMaterial({map:sTex,transparent:true,emissive:0xffffff,emissiveMap:sTex,emissiveIntensity:0}));
+  sign.position.set(0,TOP+.85,D/2-.18);S.add(sign);
+  // trees
+  const tg=new THREE.ConeGeometry(1.4,5,8), tt=new THREE.SphereGeometry(1.8,10,8), tm=M(0x24391f,{roughness:1}), om=M(0x55663a,{roughness:1});
+  for(let i=0;i<46;i++){const a=i*2.39996,r=22+((i*37)%30);const x=Math.cos(a)*r,z=Math.sin(a)*r;if(x>W/2+4&&x<W/2+16)continue;if(z>D/2+4&&z<D/2+16)continue;
+    const t=new THREE.Mesh(i%3?tg:tt,i%3?tm:om);t.position.set(x,i%3?2.5:1.8,z);t.castShadow=true;S.add(t)}
+  // lights
+  const hemi=new THREE.HemisphereLight(0xcfe3ff,0x5a5040,.7);S.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffffff,2);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-30,right:30,top:30,bottom:-30,far:150});S.add(sun);
+  const LT={day:{sky:0xcfe3ff,gr:0x5a5040,h:.6,sun:0xfff3e0,si:1.8,sp:[30,45,20],em:0,sg:0,exp:1},
+            sunset:{sky:0xf2a46e,gr:0x3a2a30,h:.35,sun:0xff9a55,si:1.5,sp:[-40,10,18],em:.35,sg:.2,exp:1},
+            night:{sky:0x2a3a66,gr:0x0a0c14,h:.22,sun:0x8fa6ff,si:.25,sp:[-20,40,-30],em:1.6,sg:1.4,exp:1}};
+  for(const k in LT){const o=LT[k];o.skyC=new THREE.Color(o.sky);o.grC=new THREE.Color(o.gr);o.sunC=new THREE.Color(o.sun);o.spV=new THREE.Vector3(...o.sp)}
+  let tgt=LT.day;const cur={h:.6,si:1.8,em:0,sg:0,exp:1,sky:LT.day.skyC.clone(),gr:LT.day.grC.clone(),sun:LT.day.sunC.clone(),sp:LT.day.spV.clone()};
+  mWhite.emissive.set(0xffb766);
+  window.light3d=t=>{tgt=LT[t]};
+  const apply=k=>{for(const p of['h','si','em','sg','exp'])cur[p]+=(tgt[p]-cur[p])*k;
+    cur.sky.lerp(tgt.skyC,k);cur.gr.lerp(tgt.grC,k);cur.sun.lerp(tgt.sunC,k);cur.sp.lerp(tgt.spV,k);
+    hemi.color.copy(cur.sky);hemi.groundColor.copy(cur.gr);hemi.intensity=cur.h;sun.color.copy(cur.sun);sun.intensity=cur.si;sun.position.copy(cur.sp);
+    mGlass.emissiveIntensity=cur.em;sign.material.emissiveIntensity=cur.sg;mWhite.emissiveIntensity=cur.em*.06;R.toneMappingExposure=cur.exp};
+  light3d(time);
+  // flat volumes
+  const flats=[];
+  UNITS.forEach(u=>{const pts=TYPES[u.type].fp.map(P);const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(p[0],-p[1]):s.moveTo(p[0],-p[1]));
+    const g=new THREE.ExtrudeGeometry(s,{depth:FH-.3,bevelEnabled:false});g.rotateX(-Math.PI/2);
+    const m=new THREE.MeshBasicMaterial({color:0xf2b54a,toneMapped:false,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,side:THREE.DoubleSide});
+    const o=new THREE.Mesh(g,m);o.scale.set(1.035,1,1.05);o.position.y=G0+(u.kat-1)*FH+.3;o.userData.id=u.id;o.renderOrder=2;S.add(o);flats.push(o)});
+  window.paint3d=()=>flats.forEach(o=>{const u=byId(o.userData.id);o.material.opacity=sel===u.id?.62:hovered===u.id?.45:floor===u.kat?.3:0});
+  window.focus3d=u=>{};
+  // picking
+  const ray=new THREE.Raycaster(),v=new THREE.Vector2();let down=null;
+  const pick=e=>{const r=cv.getBoundingClientRect();v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,C);const h=ray.intersectObjects(flats)[0];return h&&h.object.userData.id};
+  cv.addEventListener('pointermove',e=>{if(e.pointerType==='touch'||mode!=='3d')return;const id=pick(e);if(id!==hovered)hover(id||null,e);else if(id)moveTip(e);cv.style.cursor=id?'pointer':'grab'});
+  cv.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+  cv.addEventListener('pointerup',e=>{if(!down)return;const d=Math.hypot(e.clientX-down[0],e.clientY-down[1]);down=null;if(d<6){const id=pick(e);if(id)select(id)}});
+  const size=()=>{const w=innerWidth,h=innerHeight;R.setSize(w,h,false);C.aspect=w/h;C.fov=w<700?50:38;C.updateProjectionMatrix();const want=w/h<.8?72:52;const off=C.position.clone().sub(ctl.target);if(Math.abs(off.length()-want)>8)C.position.copy(ctl.target).add(off.setLength(want))};
+  addEventListener('resize',size);size();paint3d();
+  const loop=()=>{apply(.04);ctl.update();R.render(S,C);requestAnimationFrame(loop)};loop();
+}
+$('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.classList.contains('lx'))$('#lb').classList.remove('on')};
+$('#lb .p').onclick=e=>{e.stopPropagation();lbShow(lbI-1)};$('#lb .n').onclick=e=>{e.stopPropagation();lbShow(lbI+1)};
+addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;e.stopImmediatePropagation();if(e.key==='Escape')$('#lb').classList.remove('on');if(e.key==='ArrowLeft')lbShow(lbI-1);if(e.key==='ArrowRight')lbShow(lbI+1)},true);
+}
+</script>
+</body>
+</html>
