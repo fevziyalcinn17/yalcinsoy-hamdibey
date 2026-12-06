@@ -160,7 +160,7 @@ body.po #mus{opacity:0;pointer-events:none}
   </div>
 </header>
 <button id="mus" aria-label="Müziği aç" title="Müzik"><span class="bars"><i></i><i></i><i></i><i></i></span></button>
-<audio id="bgm" src="audio/muzik.mp3" loop preload="none"></audio>
+
 
 <nav class="rail" aria-label="Katlar" id="rail"></nav>
 <div class="orbit" id="orbit"><button id="ol" aria-label="Sola döndür">‹</button><span id="oc">Açı 1 / 7</span><button id="or" aria-label="Sağa döndür">›</button></div>
@@ -421,14 +421,17 @@ $('#lb').onclick=e=>{if(e.target.id==='lb'||e.target.classList.contains('lx'))$(
 $('#lb .p').onclick=e=>{e.stopPropagation();lbShow(lbI-1)};$('#lb .n').onclick=e=>{e.stopPropagation();lbShow(lbI+1)};
 addEventListener('keydown',e=>{if(!$('#lb').classList.contains('on'))return;e.stopImmediatePropagation();if(e.key==='Escape')$('#lb').classList.remove('on');if(e.key==='ArrowLeft')lbShow(lbI-1);if(e.key==='ArrowRight')lbShow(lbI+1)},true);
 }
-(function(){const a=document.getElementById('bgm'),b=document.getElementById('mus');let fade;
-function vol(t){clearInterval(fade);fade=setInterval(()=>{const d=t-a.volume;if(Math.abs(d)<.03){a.volume=t;clearInterval(fade);if(t===0)a.pause();return}a.volume=Math.max(0,Math.min(1,a.volume+Math.sign(d)*.03))},60)}
-function on(){a.volume=0;a.play().then(()=>{vol(.45);b.classList.add('on');b.setAttribute('aria-label','Müziği kapat')}).catch(()=>{})}
-function off(){vol(0);b.classList.remove('on');b.setAttribute('aria-label','Müziği aç')}
-b.onclick=e=>{e.stopPropagation();if(b.classList.contains('on')){off();try{localStorage.setItem('mute','1')}catch(_){}}else{on();try{localStorage.removeItem('mute')}catch(_){}}};
-let muted=false;try{muted=localStorage.getItem('mute')==='1'}catch(_){}
-if(!muted){const first=e=>{if(e.target.closest&&e.target.closest('#mus'))return;removeEventListener('pointerdown',first,true);let m=false;try{m=localStorage.getItem('mute')==='1'}catch(_){}if(!m&&!b.classList.contains('on'))on()};addEventListener('pointerdown',first,true)}
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&!a.paused)a.pause();else if(!document.hidden&&b.classList.contains('on'))a.play().catch(()=>{})});
+(function(){const src='audio/muzik.mp3',b=document.getElementById('mus');
+const A=[new Audio(src),new Audio(src)];A.forEach(x=>{x.preload='auto';x.volume=0});
+let cur=0,playing=false,master=.5,XF=6;
+function ramp(el,to,ms){const from=el.volume,t0=performance.now();(function step(t){const k=Math.min(1,(t-t0)/ms);el.volume=Math.max(0,Math.min(1,from+(to-from)*k));if(k<1)requestAnimationFrame(step);else if(to===0)el.pause()})(t0)}
+function tick(){if(!playing)return;const el=A[cur];if(el.duration&&el.currentTime>el.duration-XF){const nx=A[1-cur];if(nx.paused){nx.currentTime=0;nx.volume=0;nx.play().catch(()=>{});ramp(nx,master,XF*1000);ramp(el,0,XF*1000);cur=1-cur}}setTimeout(tick,250)}
+function on(){const el=A[cur];el.play().then(()=>{playing=true;ramp(el,master,2500);b.classList.add('on');b.setAttribute('aria-label','Müziği kapat');tick()}).catch(()=>{})}
+function off(){playing=false;A.forEach(x=>ramp(x,0,800));b.classList.remove('on');b.setAttribute('aria-label','Müziği aç')}
+b.onclick=e=>{e.stopPropagation();b.classList.contains('on')?off():on()};
+const first=e=>{if(e.target.closest&&e.target.closest('#mus'))return;['pointerdown','keydown','touchstart'].forEach(t=>removeEventListener(t,first,true));if(!playing)on()};
+['pointerdown','keydown','touchstart'].forEach(t=>addEventListener(t,first,true));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&playing&&A[cur].paused)A[cur].play().catch(()=>{})});
 })();
 </script>
 </body>
